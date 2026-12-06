@@ -2,6 +2,8 @@
 
 use App\Enums\TicketStatus;
 use App\Filament\Resources\Tickets\Pages\EditTicket;
+use App\Filament\Resources\Tickets\Pages\ViewTicket;
+use App\Filament\Resources\Tickets\RelationManagers\CommentsRelationManager;
 use App\Filament\Resources\Tickets\Schemas\TicketForm;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
@@ -46,6 +48,42 @@ it('lets team leads close an open ticket such as spam or a duplicate', function 
     $ticket->update(['status' => TicketStatus::Closed]);
 
     expect($ticket->refresh()->status)->toBe(TicketStatus::Closed);
+});
+
+it('renders the comments section on the ticket view', function () {
+    actingAs(User::factory()->superAdmin()->create());
+    $ticket = Ticket::factory()->create();
+
+    Livewire::test(ViewTicket::class, ['record' => $ticket->getRouteKey()])
+        ->assertSeeLivewire(CommentsRelationManager::class);
+});
+
+it('posts a comment from the inline composer', function () {
+    $staff = User::factory()->superAdmin()->create();
+    actingAs($staff);
+    $ticket = Ticket::factory()->create();
+
+    Livewire::test(CommentsRelationManager::class, ['ownerRecord' => $ticket, 'pageClass' => ViewTicket::class])
+        ->set('commentData.body', 'Inline composer comment')
+        ->call('postComment')
+        ->assertHasNoErrors();
+
+    $this->assertDatabaseHas('comments', [
+        'ticket_id' => $ticket->getKey(),
+        'body' => 'Inline composer comment',
+        'author_id' => $staff->getKey(),
+    ]);
+});
+
+it('lets staff change the status from the ticket view header', function () {
+    actingAs(User::factory()->superAdmin()->create());
+    $ticket = Ticket::factory()->create(['status' => TicketStatus::Open]);
+
+    Livewire::test(ViewTicket::class, ['record' => $ticket->getRouteKey()])
+        ->callAction('changeStatus', data: ['status' => TicketStatus::Triaged->value])
+        ->assertHasNoActionErrors();
+
+    expect($ticket->refresh()->status)->toBe(TicketStatus::Triaged);
 });
 
 it('lets support agents close a resolved ticket', function () {

@@ -66,12 +66,20 @@ return [
     'screenshot_label' => 'Screenshot :number',
     'open_full_size' => 'Open full size',
 
+    'actions' => [
+        'change_status' => 'Change status',
+    ],
+
     'messages' => [
         'invalid_transition' => 'This status change is not allowed from the current status.',
         'team_lead_required_to_close' => 'Only a Team Lead or Super Admin can close a ticket that is not resolved.',
+        'status_updated' => 'Ticket status updated.',
+        'status_change_failed' => 'The ticket status could not be changed.',
+        'comment_posted' => 'Comment posted.',
     ],
 
     'comments' => [
+        'send' => 'Send comment',
         'title' => 'Comments',
         'internal_help' => 'Internal notes are visible only to staff and are never shown to the reporter.',
         'authors' => [

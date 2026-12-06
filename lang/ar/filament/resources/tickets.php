@@ -66,14 +66,22 @@ return [
     'screenshot_label' => 'لقطة :number',
     'open_full_size' => 'فتح بالحجم الكامل',
 
+    'actions' => [
+        'change_status' => 'تغيير الحالة',
+    ],
+
     'messages' => [
         'invalid_transition' => 'تغيير الحالة الحالية إلى هذه الحالة غير مسموح.',
         'team_lead_required_to_close' => 'لا يمكن إغلاق تذكرة غير محلولة إلا من قبل قائد الفريق أو المدير العام.',
+        'status_updated' => 'تم تحديث حالة التذكرة.',
+        'status_change_failed' => 'تعذر تغيير حالة التذكرة.',
+        'comment_posted' => 'تم نشر التعليق.',
     ],
 
     'comments' => [
+        'send' => 'إرسال التعليق',
         'title' => 'التعليقات',
-        'internal_help' => 'Internal notes are visible only to staff and are never shown to the reporter.',
+        'internal_help' => 'الملاحظات الداخلية تظهر للموظفين فقط ولا تُعرض للمُبلِّغ.',
         'authors' => [
             'reporter' => 'المُبلِّغ',
             'system' => 'النظام',
