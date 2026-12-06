@@ -36,6 +36,18 @@ Build a Composer package in its own folder at `/home/a6e6s/Code/filament-tms-tic
 * Confirm whether `SourceAppResource` can issue tokens for host apps. If it cannot, add token issuing.
 * Add an API test showing that a `SourceApp` token can create a ticket with `device_metadata` and screenshots.
 
+## Source Ticket API (My tickets)
+
+The "My tickets" tab reads and replies to a signed-in user's own tickets through a SourceApp token. Routes live under `api/v1/source/tickets` and use `auth:sanctum`, the `tickets:create` ability, and the `source-tickets` rate limiter (60/min).
+
+* `GET /api/v1/source/tickets?user_id=...&page=...`: paginated list, newest first, including closed tickets.
+* `GET /api/v1/source/tickets/{ticketNumber}?user_id=...`: ticket detail with public comments (`staff`, `client`, `system`). Internal notes are never returned.
+* `POST /api/v1/source/tickets/{ticketNumber}/comments` with `user_id` and `body`: a reply from the reporter.
+
+Every query is scoped to the SourceApp and to `device_metadata.user_id`. Another user's ticket returns 404. `user_id` is required and must be a non-empty string up to 255 characters.
+
+**Trust model:** the host app is trusted to send the real signed-in user's ID. A token holder can read any ticket whose `user_id` it supplies, so keep the token secret and deploy the TMS before a plugin release that uses this tab.
+
 ## Behavior Notes
 
 * **Idempotency:** The key is generated when the modal opens, not on submit. A retried submit after a network error reuses the same key, so no duplicate ticket is created.

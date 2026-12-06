@@ -52,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('public-webhooks', fn (Request $request) => Limit::perMinute(120)
             ->by('webhook:'.$request->ip()));
+
+        RateLimiter::for('source-tickets', fn (Request $request) => Limit::perMinute(60)
+            ->by('source-tickets:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
     }
 
     /**
