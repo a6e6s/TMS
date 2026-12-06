@@ -6,6 +6,7 @@ return [
     'navigation_label' => 'Tickets',
 
     'tabs' => [
+        'active' => 'Not closed',
         'all' => 'All',
         'unassigned' => 'Unassigned',
         'open' => 'Open',
@@ -68,12 +69,16 @@ return [
 
     'actions' => [
         'change_status' => 'Change status',
+        'close' => 'Close ticket',
+        'close_confirm_heading' => 'Close this ticket?',
+        'close_confirm_description' => 'The ticket will be marked as closed and removed from the open tickets list.',
     ],
 
     'messages' => [
         'invalid_transition' => 'This status change is not allowed from the current status.',
         'team_lead_required_to_close' => 'Only a Team Lead or Super Admin can close a ticket that is not resolved.',
         'status_updated' => 'Ticket status updated.',
+        'ticket_closed' => 'Ticket closed.',
         'status_change_failed' => 'The ticket status could not be changed.',
         'comment_posted' => 'Comment posted.',
     ],

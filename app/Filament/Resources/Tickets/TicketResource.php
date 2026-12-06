@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Tickets;
 
+use App\Enums\TicketStatus;
 use App\Filament\Resources\Tickets\Pages\CreateTicket;
 use App\Filament\Resources\Tickets\Pages\EditTicket;
 use App\Filament\Resources\Tickets\Pages\ListTickets;
@@ -84,6 +85,18 @@ class TicketResource extends Resource
             'tickets.id',
             Ticket::query()->visibleTo($user)->select('tickets.id'),
         );
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getEloquentQuery()
+            ->where('status', '!=', TicketStatus::Closed)
+            ->count();
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'info';
     }
 
     public static function getPages(): array

@@ -6,6 +6,7 @@ return [
     'navigation_label' => 'التذاكر',
 
     'tabs' => [
+        'active' => 'غير مغلقة',
         'all' => 'الكل',
         'unassigned' => 'غير مكلَّفة',
         'open' => 'مفتوحة',
@@ -68,12 +69,16 @@ return [
 
     'actions' => [
         'change_status' => 'تغيير الحالة',
+        'close' => 'إغلاق التذكرة',
+        'close_confirm_heading' => 'هل تريد إغلاق هذه التذكرة؟',
+        'close_confirm_description' => 'سيتم وضع التذكرة كمغلقة وإزالتها من قائمة التذاكر المفتوحة.',
     ],
 
     'messages' => [
         'invalid_transition' => 'تغيير الحالة الحالية إلى هذه الحالة غير مسموح.',
         'team_lead_required_to_close' => 'لا يمكن إغلاق تذكرة غير محلولة إلا من قبل قائد الفريق أو المدير العام.',
         'status_updated' => 'تم تحديث حالة التذكرة.',
+        'ticket_closed' => 'تم إغلاق التذكرة.',
         'status_change_failed' => 'تعذر تغيير حالة التذكرة.',
         'comment_posted' => 'تم نشر التعليق.',
     ],

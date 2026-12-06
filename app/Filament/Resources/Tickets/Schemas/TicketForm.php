@@ -40,7 +40,7 @@ class TicketForm
                         Select::make('locale')
                             ->label(__('filament/resources/tickets.fields.locale'))
                             ->options(TicketLocale::class)
-                            ->default(TicketLocale::English)
+                            ->default(fn (): TicketLocale => app()->getLocale() === 'ar' ? TicketLocale::Arabic : TicketLocale::English)
                             ->required(),
                         FileUpload::make('attachments')
                             ->label(__('filament/resources/tickets.fields.attachments'))

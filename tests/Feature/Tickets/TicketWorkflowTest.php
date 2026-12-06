@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\TicketLocale;
 use App\Enums\TicketStatus;
+use App\Filament\Resources\Tickets\Pages\CreateTicket;
 use App\Filament\Resources\Tickets\Pages\EditTicket;
 use App\Filament\Resources\Tickets\Pages\ViewTicket;
 use App\Filament\Resources\Tickets\RelationManagers\CommentsRelationManager;
@@ -151,3 +153,14 @@ it('lists only the transitions allowed from the current status in the form', fun
         ->toHaveKeys(['open', 'triaged', 'closed'])
         ->not->toHaveKey('resolved');
 });
+
+it('defaults the ticket language to the admin locale', function (string $locale, TicketLocale $expected) {
+    actingAs(User::factory()->superAdmin()->create());
+    app()->setLocale($locale);
+
+    Livewire::test(CreateTicket::class)
+        ->assertSchemaStateSet(['locale' => $expected]);
+})->with([
+    'arabic admin' => ['ar', TicketLocale::Arabic],
+    'english admin' => ['en', TicketLocale::English],
+]);

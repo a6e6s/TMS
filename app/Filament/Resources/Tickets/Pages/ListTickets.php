@@ -20,12 +20,19 @@ class ListTickets extends ListRecords
         ];
     }
 
+    public function getDefaultActiveTab(): string|int|null
+    {
+        return 'active';
+    }
+
     /**
      * @return array<string, Tab>
      */
     public function getTabs(): array
     {
         return [
+            'active' => Tab::make(__('filament/resources/tickets.tabs.active'))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', '!=', TicketStatus::Closed)),
             'all' => Tab::make(__('filament/resources/tickets.tabs.all')),
             'unassigned' => Tab::make(__('filament/resources/tickets.tabs.unassigned'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNull('assigned_to_id')),

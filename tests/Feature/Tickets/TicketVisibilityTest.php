@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use App\Filament\Resources\Tickets\Pages\ListTickets;
+use App\Filament\Resources\Tickets\TicketResource;
 use App\Models\Ticket;
 use App\Models\User;
 use Livewire\Livewire;
@@ -74,4 +76,43 @@ it('assigns the Spatie super admin role', function () {
     $user = User::factory()->superAdmin()->create();
 
     expect($user->refresh()->isRole(UserRole::SuperAdmin))->toBeTrue();
+});
+
+it('hides closed tickets from the list by default', function () {
+    actingAs(User::factory()->superAdmin()->create());
+    $open = Ticket::factory()->create(['status' => TicketStatus::Open]);
+    $closed = Ticket::factory()->create(['status' => TicketStatus::Closed]);
+
+    Livewire::test(ListTickets::class)
+        ->assertCanSeeTableRecords([$open])
+        ->assertCanNotSeeTableRecords([$closed]);
+});
+
+it('closes a ticket from the row action after confirmation', function () {
+    actingAs(User::factory()->teamLead()->create());
+    $ticket = Ticket::factory()->create(['status' => TicketStatus::Open]);
+
+    Livewire::test(ListTickets::class)
+        ->callTableAction('closeTicket', $ticket)
+        ->assertHasNoTableActionErrors();
+
+    expect($ticket->refresh()->status)->toBe(TicketStatus::Closed);
+});
+
+it('counts only non-closed visible tickets in the navigation badge', function () {
+    actingAs(User::factory()->superAdmin()->create());
+    Ticket::factory()->create(['status' => TicketStatus::Open]);
+    Ticket::factory()->create(['status' => TicketStatus::InProgress]);
+    Ticket::factory()->create(['status' => TicketStatus::Closed]);
+
+    expect(TicketResource::getNavigationBadge())->toBe('2');
+});
+
+it('shows closed tickets on the all tab', function () {
+    actingAs(User::factory()->superAdmin()->create());
+    $closed = Ticket::factory()->create(['status' => TicketStatus::Closed]);
+
+    Livewire::test(ListTickets::class)
+        ->set('activeTab', 'all')
+        ->assertCanSeeTableRecords([$closed]);
 });

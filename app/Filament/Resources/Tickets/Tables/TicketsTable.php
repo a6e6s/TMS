@@ -7,6 +7,7 @@ use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Jobs\TriageTicketJob;
 use App\Models\Ticket;
+use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -15,10 +16,12 @@ use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 
 class TicketsTable
 {
@@ -57,9 +60,6 @@ class TicketsTable
                     ->badge()
                     ->sortable()
                     ->placeholder('—'),
-                TextColumn::make('locale')
-                    ->label(__('filament/resources/tickets.fields.locale'))
-                    ->badge(),
                 TextColumn::make('assignee.name')
                     ->label(__('filament/resources/tickets.fields.assignee'))
                     ->placeholder(__('filament/resources/tickets.unassigned')),
@@ -67,13 +67,15 @@ class TicketsTable
                     ->label(__('filament/resources/tickets.fields.created_at'))
                     ->dateTime()
                     ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(isToggledHiddenByDefault: false),
             ])
             ->defaultSort('created_at', 'desc')
+            ->filtersLayout(FiltersLayout::AboveContent)
             ->filters([
                 SelectFilter::make('status')
                     ->label(__('filament/resources/tickets.fields.status'))
-                    ->options(TicketStatus::class),
+                    ->options(TicketStatus::class)
+                    ->multiple(),
                 SelectFilter::make('priority')
                     ->label(__('filament/resources/tickets.fields.priority'))
                     ->options(TicketPriority::class),
@@ -85,6 +87,34 @@ class TicketsTable
             ->recordActions([
                 ViewAction::make()->iconButton(),
                 EditAction::make()->iconButton(),
+                Action::make('closeTicket')
+                    ->label(__('filament/resources/tickets.actions.close'))
+                    ->icon(Heroicon::OutlinedXCircle)
+                    ->color('danger')
+                    ->iconButton()
+                    ->visible(fn (Ticket $record): bool => $record->status !== TicketStatus::Closed
+                        && $record->status->canTransitionTo(TicketStatus::Closed))
+                    ->requiresConfirmation()
+                    ->modalHeading(__('filament/resources/tickets.actions.close_confirm_heading'))
+                    ->modalDescription(__('filament/resources/tickets.actions.close_confirm_description'))
+                    ->action(function (Ticket $record): void {
+                        try {
+                            $record->update(['status' => TicketStatus::Closed]);
+                        } catch (ValidationException $exception) {
+                            Notification::make()
+                                ->title(__('filament/resources/tickets.messages.status_change_failed'))
+                                ->body(collect($exception->errors())->flatten()->first())
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        Notification::make()
+                            ->title(__('filament/resources/tickets.messages.ticket_closed'))
+                            ->success()
+                            ->send();
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
