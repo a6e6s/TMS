@@ -12,6 +12,11 @@ use Illuminate\Support\Facades\URL;
 
 class TicketInfolist
 {
+    private static function hasAiSummary(Ticket $record): bool
+    {
+        return filled($record->ai_summary) || filled($record->ai_summary_ar);
+    }
+
     /**
      * @return array<int, string>
      */
@@ -53,6 +58,22 @@ class TicketInfolist
                                 TextEntry::make('description')
                                     ->label(__('filament/resources/tickets.fields.description'))
                                     ->columnSpanFull(),
+                                ViewEntry::make('ai_summary_separator')
+                                    ->hiddenLabel()
+                                    ->view('filament.infolists.horizontal-separator')
+                                    ->columnSpanFull()
+                                    ->visible(fn (Ticket $record): bool => self::hasAiSummary($record)),
+                                TextEntry::make('ai_summary')
+                                    ->label(__('filament/resources/tickets.fields.ai_summary'))
+                                    ->placeholder('—')
+                                    ->columnSpanFull()
+                                    ->visible(fn (Ticket $record): bool => self::hasAiSummary($record)),
+                                TextEntry::make('ai_summary_ar')
+                                    ->label(__('filament/resources/tickets.fields.ai_summary_ar'))
+                                    ->placeholder('—')
+                                    ->extraAttributes(['dir' => 'rtl'])
+                                    ->columnSpanFull()
+                                    ->visible(fn (Ticket $record): bool => self::hasAiSummary($record)),
 
                                 TextEntry::make('created_at')
                                     ->label(__('filament/resources/tickets.fields.created_at'))
@@ -132,15 +153,6 @@ class TicketInfolist
                                         ->label(__('filament/resources/tickets.fields.ai_confidence'))
                                         ->formatStateUsing(fn (?string $state): ?string => $state === null ? null : number_format((float) $state * 100).'%')
                                         ->placeholder('—'),
-                                    TextEntry::make('ai_summary')
-                                        ->label(__('filament/resources/tickets.fields.ai_summary'))
-                                        ->placeholder('—')
-                                        ->columnSpanFull(),
-                                    TextEntry::make('ai_summary_ar')
-                                        ->label(__('filament/resources/tickets.fields.ai_summary_ar'))
-                                        ->placeholder('—')
-                                        ->extraAttributes(['dir' => 'rtl'])
-                                        ->columnSpanFull(),
                                     TextEntry::make('ai_model')
                                         ->label(__('filament/resources/tickets.fields.ai_model'))
                                         ->placeholder('—'),

@@ -101,6 +101,9 @@ return [
 
     'pms' => [
         'push_action' => 'Push to PMS',
+        'push_modal_heading' => 'Review task before sending to PMS',
+        'push_modal_description' => 'This is the content that will be created in the project management system. Edit it if needed, then send.',
+        'due_date' => 'Due date (optional)',
         'queued' => 'Push to PMS queued.',
         'completed' => 'Engineering marked the task as completed.',
         'cancelled' => 'Engineering closed this request as cancelled.',

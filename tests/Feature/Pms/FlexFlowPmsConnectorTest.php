@@ -5,7 +5,9 @@ use App\Enums\TicketStatus;
 use App\Models\ProjectSync;
 use App\Models\SourceApp;
 use App\Models\Ticket;
+use App\Services\Pms\Dto\PmsTaskDraft;
 use App\Services\Pms\FlexFlowPmsConnector;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -14,6 +16,26 @@ beforeEach(function () {
         'pms.api_token' => 'flex-key',
         'pms.default_project_id' => null,
     ]);
+});
+
+it('sends the due date to FlexFlow only when one is set', function () {
+    Http::fake(['todo.test/api/v1/projects/7/tasks' => Http::response(['data' => ['id' => 43]], 201)]);
+
+    $ticket = Ticket::factory()->create();
+    $connector = new FlexFlowPmsConnector;
+    $draft = new PmsTaskDraft(
+        title: 'Dated task',
+        description: null,
+        priority: TicketPriority::Low,
+        dueDate: CarbonImmutable::parse('2026-12-20', 'UTC'),
+    );
+
+    $connector->createTask($ticket, '7', $draft);
+    $connector->createTask($ticket, '7', new PmsTaskDraft('Undated task', null, TicketPriority::Low));
+
+    Http::assertSentCount(2);
+    Http::assertSent(fn ($request) => ($request->data()['due_date'] ?? null) === '2026-12-20T00:00:00Z' && $request['title'] === 'Dated task');
+    Http::assertSent(fn ($request) => ! array_key_exists('due_date', $request->data()) && $request['title'] === 'Undated task');
 });
 
 it('creates a FlexFlow task in the source app project with the API key header', function () {
@@ -25,7 +47,8 @@ it('creates a FlexFlow task in the source app project with the API key header', 
         'priority' => TicketPriority::Critical,
     ]);
 
-    $task = (new FlexFlowPmsConnector)->createTask($ticket, '7');
+    $connector = new FlexFlowPmsConnector;
+    $task = $connector->createTask($ticket, '7', $connector->draftTask($ticket));
 
     expect($task->externalId)->toBe('42');
 
@@ -44,7 +67,7 @@ it('refuses to create a task when no FlexFlow project is configured', function (
 
     $ticket = Ticket::factory()->create();
 
-    expect(fn () => (new FlexFlowPmsConnector)->createTask($ticket, null))
+    expect(fn () => (new FlexFlowPmsConnector)->createTask($ticket, null, (new FlexFlowPmsConnector)->draftTask($ticket)))
         ->toThrow(RuntimeException::class, 'no FlexFlow project ID');
 
     Http::assertNothingSent();

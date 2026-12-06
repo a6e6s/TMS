@@ -164,3 +164,12 @@ it('defaults the ticket language to the admin locale', function (string $locale,
     'arabic admin' => ['ar', TicketLocale::Arabic],
     'english admin' => ['en', TicketLocale::English],
 ]);
+
+it('shows the AI summary under the ticket description', function () {
+    actingAs(User::factory()->create());
+
+    $ticket = Ticket::factory()->create(['ai_summary' => 'Export endpoint crashes on large files.']);
+
+    Livewire::test(ViewTicket::class, ['record' => $ticket->getRouteKey()])
+        ->assertSee('Export endpoint crashes on large files.');
+});

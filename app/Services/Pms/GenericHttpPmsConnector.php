@@ -8,6 +8,7 @@ use App\Models\ProjectSync;
 use App\Models\Ticket;
 use App\Services\Pms\Dto\PmsEventDTO;
 use App\Services\Pms\Dto\PmsStatusDTO;
+use App\Services\Pms\Dto\PmsTaskDraft;
 use App\Services\Pms\Dto\PmsTaskDTO;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
@@ -25,15 +26,30 @@ class GenericHttpPmsConnector implements PmsConnectorInterface
         return 'custom';
     }
 
-    public function createTask(Ticket $ticket, ?string $projectId): PmsTaskDTO
+    public function draftTask(Ticket $ticket): PmsTaskDraft
     {
-        $response = $this->client()->post('/tasks', [
+        return new PmsTaskDraft(
+            title: $ticket->title,
+            description: $ticket->description,
+            priority: $ticket->priority,
+        );
+    }
+
+    public function createTask(Ticket $ticket, ?string $projectId, PmsTaskDraft $draft): PmsTaskDTO
+    {
+        $payload = [
             'project_id' => $projectId ?? config('pms.default_project_id'),
-            'title' => $ticket->title,
-            'description' => $ticket->description,
+            'title' => $draft->title,
+            'description' => $draft->description,
             'external_reference' => $ticket->ticket_number,
-            'priority' => $ticket->priority->value,
-        ])->throw();
+            'priority' => $draft->priority->value,
+        ];
+
+        if ($draft->dueDate !== null) {
+            $payload['due_date'] = $draft->dueDate->utc()->format('Y-m-d\TH:i:s\Z');
+        }
+
+        $response = $this->client()->post('/tasks', $payload)->throw();
 
         return new PmsTaskDTO(
             externalId: (string) $response->json('id'),

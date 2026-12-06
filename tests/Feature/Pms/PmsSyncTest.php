@@ -112,6 +112,58 @@ it('shows the Push to PMS action to staff until a task exists', function () {
         ->assertActionHidden('pushToPms');
 });
 
+it('sends the reviewed PMS task content instead of the ticket fields', function () {
+    Http::fake(['pms.test/*' => Http::response(['data' => ['id' => 'T-77']], 201)]);
+    actingAs(User::factory()->create());
+
+    $ticket = Ticket::factory()->create(['status' => TicketStatus::Triaged, 'title' => 'Original title']);
+
+    Livewire::test(ViewTicket::class, ['record' => $ticket->getRouteKey()])
+        ->callAction('pushToPms', data: [
+            'title' => 'Edited title',
+            'description' => 'Edited body',
+            'priority' => 'critical',
+        ])
+        ->assertHasNoActionErrors();
+
+    Http::assertSent(fn ($request) => $request['title'] === 'Edited title'
+        && $request['description'] === 'Edited body'
+        && $request['priority'] === 'high');
+});
+
+it('sends the optional due date from the push modal to the PMS', function () {
+    Http::fake(['pms.test/*' => Http::response(['data' => ['id' => 'T-78']], 201)]);
+    actingAs(User::factory()->create());
+
+    $ticket = Ticket::factory()->create(['status' => TicketStatus::Triaged]);
+
+    Livewire::test(ViewTicket::class, ['record' => $ticket->getRouteKey()])
+        ->callAction('pushToPms', data: [
+            'title' => 'Edited title',
+            'priority' => 'medium',
+            'due_date' => '2026-12-20',
+        ])
+        ->assertHasNoActionErrors();
+
+    Http::assertSent(fn ($request) => ($request->data()['due_date'] ?? null) === '2026-12-20T00:00:00Z');
+});
+
+it('omits the PMS due date when none is chosen in the push modal', function () {
+    Http::fake(['pms.test/*' => Http::response(['data' => ['id' => 'T-79']], 201)]);
+    actingAs(User::factory()->create());
+
+    $ticket = Ticket::factory()->create(['status' => TicketStatus::Triaged]);
+
+    Livewire::test(ViewTicket::class, ['record' => $ticket->getRouteKey()])
+        ->callAction('pushToPms', data: [
+            'title' => 'Edited title',
+            'priority' => 'medium',
+        ])
+        ->assertHasNoActionErrors();
+
+    Http::assertSent(fn ($request) => ! array_key_exists('due_date', $request->data()));
+});
+
 it('hides the Push to PMS action for closed tickets', function () {
     actingAs(User::factory()->create());
     $ticket = Ticket::factory()->create(['status' => TicketStatus::Closed]);

@@ -9,6 +9,7 @@ use App\Models\ProjectSync;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\PmsSyncFailedNotification;
+use App\Services\Pms\Dto\PmsTaskDraft;
 use App\Services\Pms\PmsConnectorInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -34,6 +35,7 @@ class PushTicketToPmsJob implements ShouldBeUnique, ShouldQueue
     public function __construct(
         public int $ticketId,
         public string $provider,
+        public ?PmsTaskDraft $draft = null,
     ) {}
 
     public function uniqueId(): string
@@ -64,7 +66,12 @@ class PushTicketToPmsJob implements ShouldBeUnique, ShouldQueue
         $sync->increment('sync_attempts');
 
         try {
-            $task = $connector->createTask($ticket, $ticket->sourceApp?->pms_project_id);
+            $task = $connector->createTask(
+                $ticket,
+                $ticket->sourceApp?->pms_project_id,
+                $this->draft ?? $connector->draftTask($ticket),
+            );
+
         } catch (Throwable $exception) {
             $sync->update(['last_error' => Str::limit($exception->getMessage(), 1000)]);
 

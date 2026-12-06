@@ -10,6 +10,7 @@ use App\Models\ProjectSync;
 use App\Models\Ticket;
 use App\Services\Pms\Dto\PmsEventDTO;
 use App\Services\Pms\Dto\PmsStatusDTO;
+use App\Services\Pms\Dto\PmsTaskDraft;
 use App\Services\Pms\Dto\PmsTaskDTO;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
@@ -29,14 +30,29 @@ class FlexFlowPmsConnector implements PmsConnectorInterface
         return 'flexflow';
     }
 
-    public function createTask(Ticket $ticket, ?string $projectId): PmsTaskDTO
+    public function draftTask(Ticket $ticket): PmsTaskDraft
     {
-        $response = $this->client()->post($this->tasksPath($this->resolveProjectId($projectId)), [
-            'title' => Str::limit($ticket->ticket_number.': '.$ticket->title, 255, ''),
-            'description' => $this->description($ticket),
-            'priority' => $this->priority($ticket->priority),
+        return new PmsTaskDraft(
+            title: Str::limit($ticket->ticket_number.': '.$ticket->title, 255, ''),
+            description: $this->description($ticket),
+            priority: $ticket->priority,
+        );
+    }
+
+    public function createTask(Ticket $ticket, ?string $projectId, PmsTaskDraft $draft): PmsTaskDTO
+    {
+        $payload = [
+            'title' => $draft->title,
+            'description' => $draft->description,
+            'priority' => $this->priority($draft->priority),
             'status' => 'todo',
-        ])->throw();
+        ];
+
+        if ($draft->dueDate !== null) {
+            $payload['due_date'] = $draft->dueDate->utc()->format('Y-m-d\TH:i:s\Z');
+        }
+
+        $response = $this->client()->post($this->tasksPath($this->resolveProjectId($projectId)), $payload)->throw();
 
         return new PmsTaskDTO(
             externalId: (string) $response->json('data.id'),
