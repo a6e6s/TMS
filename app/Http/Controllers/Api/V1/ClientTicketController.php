@@ -9,6 +9,9 @@ use App\Models\Ticket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Ticket status for the reporter. Internal notes are never included.
+ */
 class ClientTicketController extends Controller
 {
     /**

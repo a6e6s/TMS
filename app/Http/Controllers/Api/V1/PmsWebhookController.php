@@ -18,6 +18,9 @@ use Throwable;
 
 class PmsWebhookController extends Controller
 {
+    /**
+     * Receives a signed PMS event. Duplicate event IDs are acknowledged without reprocessing.
+     */
     public function store(
         Request $request,
         string $provider,

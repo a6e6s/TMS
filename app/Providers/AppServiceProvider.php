@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\Pms\FlexFlowPmsConnector;
 use App\Services\Pms\GenericHttpPmsConnector;
 use App\Services\Pms\PmsConnectorInterface;
+use App\Support\Scramble\ApiDocumentation;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiting();
+        ApiDocumentation::configure();
     }
 
     /**

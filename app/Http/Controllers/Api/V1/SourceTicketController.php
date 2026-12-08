@@ -6,7 +6,8 @@ use App\Enums\CommentAuthorType;
 use App\Enums\UserType;
 use App\Exceptions\ApiProblemException;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\StoreClientCommentRequest;
+use App\Http\Requests\Api\ReplySourceTicketRequest;
+use App\Http\Requests\Api\SourceTicketRequest;
 use App\Models\Comment;
 use App\Models\SourceApp;
 use App\Models\Ticket;
@@ -23,10 +24,10 @@ class SourceTicketController extends Controller
 {
     private const PAGE_SIZE = 20;
 
-    public function index(Request $request): JsonResponse
+    public function index(SourceTicketRequest $request): JsonResponse
     {
         $sourceApp = $this->sourceApp($request);
-        $userId = $this->userId($request);
+        $userId = $request->validated('user_id');
 
         $tickets = $this->ownedTickets($sourceApp, $userId)
             ->latest('updated_at')
@@ -40,7 +41,7 @@ class SourceTicketController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $ticketNumber): JsonResponse
+    public function show(SourceTicketRequest $request, string $ticketNumber): JsonResponse
     {
         $ticket = $this->findOwnedTicket($request, $ticketNumber);
 
@@ -63,7 +64,7 @@ class SourceTicketController extends Controller
     /**
      * A user replies on their own ticket. The reply is public and queued for the PMS task.
      */
-    public function reply(StoreClientCommentRequest $request, string $ticketNumber): JsonResponse
+    public function reply(ReplySourceTicketRequest $request, string $ticketNumber): JsonResponse
     {
         $ticket = $this->findOwnedTicket($request, $ticketNumber);
 
@@ -80,9 +81,9 @@ class SourceTicketController extends Controller
         ], 202);
     }
 
-    private function findOwnedTicket(Request $request, string $ticketNumber): Ticket
+    private function findOwnedTicket(SourceTicketRequest $request, string $ticketNumber): Ticket
     {
-        $ticket = $this->ownedTickets($this->sourceApp($request), $this->userId($request))
+        $ticket = $this->ownedTickets($this->sourceApp($request), $request->validated('user_id'))
             ->where('ticket_number', $ticketNumber)
             ->first();
 
@@ -133,16 +134,5 @@ class SourceTicketController extends Controller
         }
 
         return $sourceApp;
-    }
-
-    private function userId(Request $request): string
-    {
-        $userId = $request->input('user_id');
-
-        if (! is_string($userId) || $userId === '' || mb_strlen($userId) > 255) {
-            throw new ApiProblemException(422, 'Unprocessable Entity', 'A valid user_id is required.');
-        }
-
-        return $userId;
     }
 }

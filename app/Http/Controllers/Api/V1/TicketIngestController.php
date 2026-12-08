@@ -14,6 +14,9 @@ class TicketIngestController extends Controller
 {
     /**
      * Accepts a bug report from a connected source app.
+     *
+     * Send an Idempotency-Key to make retries safe. A new ticket returns 202 with the tracking_token,
+     * which is shown only once. A repeated key returns 200 with the original ticket_number and no token.
      */
     public function store(StoreTicketRequest $request, IngestTicketAction $ingest): JsonResponse
     {
