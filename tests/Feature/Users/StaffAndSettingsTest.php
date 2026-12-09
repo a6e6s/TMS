@@ -2,12 +2,15 @@
 
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\ManageSettings;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Widgets\RecentTicketsWidget;
 use App\Filament\Widgets\TicketStatsOverview;
+use App\Filament\Widgets\TicketStatusChart;
 use App\Models\Setting;
 use App\Models\Ticket;
 use App\Models\User;
@@ -87,6 +90,15 @@ it('saves ticket settings from the settings page', function () {
         ->and(Setting::get('retention.days'))->toBe('120');
 });
 
+it('renders the settings form on the settings page', function () {
+    actingAs(User::factory()->superAdmin()->create());
+
+    $this->get('/admin/manage-settings')
+        ->assertOk()
+        ->assertSee('id="form.auto_close_days"', false)
+        ->assertSee('id="form.retention_days"', false);
+});
+
 it('hides the settings page from non-super-admins', function () {
     actingAs(User::factory()->teamLead()->create());
 
@@ -122,4 +134,37 @@ it('renders the ticket stats widget for staff', function () {
     Livewire::test(TicketStatsOverview::class)
         ->assertOk()
         ->assertSee('Open tickets');
+});
+
+it('renders the dashboard with the ticket widgets', function () {
+    actingAs(User::factory()->superAdmin()->create());
+
+    Livewire::test(Dashboard::class)
+        ->assertOk()
+        ->assertSeeLivewire(RecentTicketsWidget::class)
+        ->assertSeeLivewire(TicketStatsOverview::class);
+});
+
+it('only lists recent tickets the staff member can see', function () {
+    $agent = User::factory()->create();
+    actingAs($agent);
+    $mine = Ticket::factory()->create(['assigned_to_id' => $agent->id]);
+    $theirs = Ticket::factory()->create(['assigned_to_id' => User::factory()->create()->id]);
+
+    Livewire::test(RecentTicketsWidget::class)
+        ->assertCanSeeTableRecords([$mine])
+        ->assertCanNotSeeTableRecords([$theirs]);
+});
+
+it('feeds the status donut sequential data arrays so the chart draws', function () {
+    actingAs(User::factory()->superAdmin()->create());
+    Ticket::factory()->count(3)->create(['status' => TicketStatus::Open]);
+    Ticket::factory()->count(2)->create(['status' => TicketStatus::Closed]);
+
+    $widget = Livewire::test(TicketStatusChart::class)->instance();
+    $data = (new ReflectionMethod($widget, 'getData'))->invoke($widget);
+
+    expect($data['datasets'][0]['data'])->toBe([3, 2])
+        ->and(array_is_list($data['datasets'][0]['backgroundColor']))->toBeTrue()
+        ->and(array_is_list($data['labels']))->toBeTrue();
 });

@@ -3,61 +3,65 @@
 namespace App\Filament\Widgets;
 
 use App\Enums\TicketStatus;
-use App\Models\Ticket;
-use App\Models\TicketActivity;
-use App\Models\User;
+use App\Filament\Widgets\Concerns\InteractsWithTicketMetrics;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
-use Illuminate\Support\Carbon;
 
 class TicketStatsOverview extends StatsOverviewWidget
 {
+    use InteractsWithTicketMetrics;
+
+    protected int|string|array $columnSpan = 'full';
+
     protected function getStats(): array
     {
-        $user = auth()->user();
+        $start = $this->periodStart();
+        $previousStart = $this->previousPeriodStart();
 
-        if (! $user instanceof User) {
-            return [];
-        }
+        $created = $this->ticketsCreatedBetween($start);
+        $createdBefore = $this->ticketsCreatedBetween($previousStart, $start);
 
-        $visibleTickets = Ticket::query()->visibleTo($user);
+        $resolved = $this->ticketsResolvedBetween($start);
+        $resolvedBefore = $this->ticketsResolvedBetween($previousStart, $start);
 
-        $openCount = (clone $visibleTickets)
-            ->whereIn('status', [TicketStatus::Open, TicketStatus::Triaged, TicketStatus::InProgress])
-            ->count();
+        $durations = $this->elapsedMinutesUntil($created, TicketStatus::Triaged);
+        $durationsBefore = $this->elapsedMinutesUntil($this->ticketsCreatedBetween($previousStart, $start), TicketStatus::Triaged);
 
-        $resolvedThisWeek = (clone $visibleTickets)
-            ->where('status', TicketStatus::Resolved)
-            ->where('updated_at', '>=', Carbon::now()->startOfWeek())
-            ->count();
+        $openStatuses = $this->openStatuses();
+        $openCount = $this->visibleTickets()->whereIn('status', $openStatuses)->count();
+        $openCreated = $created->filter(fn ($ticket): bool => in_array($ticket->status, $openStatuses, true));
+
+        $averageResponse = $this->averageOf($durations->pluck('minutes'));
+        $averageResponseBefore = $this->averageOf($durationsBefore->pluck('minutes')) ?? 0.0;
 
         return [
-            Stat::make(__('filament/widgets.tickets.open'), $openCount),
-            Stat::make(__('filament/widgets.tickets.average_triage_time'), $this->averageTriageTime($user))
-                ->description(__('filament/widgets.tickets.average_triage_time_help')),
-            Stat::make(__('filament/widgets.tickets.resolved_this_week'), $resolvedThisWeek),
+            $this->withTrend(
+                Stat::make(__('filament/widgets.tickets.total'), $created->count())
+                    ->icon(Heroicon::Ticket)
+                    ->color('primary')
+                    ->chart($this->countPerDay($created->pluck('created_at'))),
+                $this->percentageChange($created->count(), $createdBefore->count()),
+            ),
+            $this->withTrend(
+                Stat::make(__('filament/widgets.tickets.resolved'), $resolved->count())
+                    ->icon(Heroicon::CheckCircle)
+                    ->color('success')
+                    ->chart($this->countPerDay($resolved->pluck('updated_at'))),
+                $this->percentageChange($resolved->count(), $resolvedBefore->count()),
+            ),
+            Stat::make(__('filament/widgets.tickets.open'), $openCount)
+                ->icon(Heroicon::ChartPie)
+                ->color('warning')
+                ->chart($this->countPerDay($openCreated->pluck('created_at'))),
+            $this->withTrend(
+                Stat::make(__('filament/widgets.tickets.average_response_time'), $this->formatMinutes($averageResponse))
+                    ->icon(Heroicon::Clock)
+                    ->color('primary')
+                    ->chart($this->averageMinutesPerDay($durations)),
+                $this->percentageChange($averageResponse ?? 0.0, $averageResponseBefore),
+                higherIsBetter: false,
+            ),
         ];
-    }
-
-    /**
-     * Average time between ticket creation and each move to "triaged", for tickets the user can see.
-     */
-    private function averageTriageTime(User $user): string
-    {
-        $minutes = TicketActivity::query()
-            ->with('ticket:id,created_at')
-            ->where('event', 'status_changed')
-            ->where('properties->to', TicketStatus::Triaged->value)
-            ->whereHas('ticket', fn ($query) => $query->visibleTo($user))
-            ->latest('created_at')
-            ->limit(500)
-            ->get()
-            ->map(fn (TicketActivity $activity): int => (int) $activity->ticket->created_at->diffInMinutes($activity->created_at));
-
-        if ($minutes->isEmpty()) {
-            return '—';
-        }
-
-        return __('filament/widgets.tickets.hours', ['hours' => number_format($minutes->avg() / 60, 1)]);
     }
 }
