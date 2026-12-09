@@ -112,7 +112,7 @@ trait InteractsWithTicketMetrics
             ->whereIn('ticket_id', $tickets->pluck('id')->all())
             ->get(['ticket_id', 'created_at'])
             ->groupBy('ticket_id')
-            ->map(fn (Collection $activities): Carbon => $activities->min('created_at'));
+            ->map(fn (Collection $activities): CarbonInterface => $activities->min('created_at'));
 
         return $tickets
             ->filter(fn (Ticket $ticket): bool => $reachedAt->has($ticket->id))

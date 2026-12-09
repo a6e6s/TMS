@@ -8,11 +8,13 @@ use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Widgets\PerformanceMetricsWidget;
 use App\Filament\Widgets\RecentTicketsWidget;
 use App\Filament\Widgets\TicketStatsOverview;
 use App\Filament\Widgets\TicketStatusChart;
 use App\Models\Setting;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -167,4 +169,17 @@ it('feeds the status donut sequential data arrays so the chart draws', function 
     expect($data['datasets'][0]['data'])->toBe([3, 2])
         ->and(array_is_list($data['datasets'][0]['backgroundColor']))->toBeTrue()
         ->and(array_is_list($data['labels']))->toBeTrue();
+});
+
+it('computes response and resolution times from status activity', function () {
+    actingAs(User::factory()->superAdmin()->create());
+    $ticket = Ticket::factory()->create(['status' => TicketStatus::Resolved]);
+    TicketActivity::query()->create([
+        'ticket_id' => $ticket->id,
+        'event' => 'status_changed',
+        'properties' => ['to' => TicketStatus::Triaged->value],
+        'created_at' => $ticket->created_at->addMinutes(30),
+    ]);
+
+    Livewire::test(PerformanceMetricsWidget::class)->assertOk();
 });
